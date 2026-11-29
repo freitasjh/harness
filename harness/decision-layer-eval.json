@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "demand": "decision-layer-eval",
+  "handoffSchema": "eval-blocked-report-schema",
+  "agent": "qa-engineer",
+  "phase": "Testing",
+  "gitSha": "2d119e0a16a48d4239cb230341302c338659f380",
+  "status": "blocked",
+  "activeAllowed": false,
+  "selfReported": true,
+  "source": {
+    "contract": "scripts/decision-eval.mjs",
+    "demand": "ADR-001 I13 / DL-08",
+    "note": "Relatório manual de bloqueio: o runner exige --labels com JSONL de rótulos humanos e falha antes de gravar quando o insumo não existe. Nenhuma métrica foi produzida."
+  },
+  "commands": [
+    {
+      "cmd": "NÃO EXECUTADO: node scripts/decision-eval.mjs --labels <arquivo de rótulos humanos ausente> --out harness/decision-layer-eval.json",
+      "exitCode": -1,
+      "durationMs": 0,
+      "stdoutHash": "n/a-sem-stdout-runner-nao-executado",
+      "executionStatus": "not-executed",
+      "note": "Sentinela -1 = comando não executado; não há exit code real nem saída. O runner não foi chamado porque não existe arquivo de rótulos humanos para --labels."
+    }
+  ],
+  "counts": {
+    "unit": { "passed": 0, "failed": 0, "skipped": 0 },
+    "it": { "passed": 0, "failed": 0, "skipped": 0 },
+    "frontend": { "passed": 0, "failed": 0, "skipped": 0 }
+  },
+  "countsNote": "Zeros = nenhuma execução de suíte observada por este relatório; não são medição de aprovação.",
+  "evaluation": {
+    "telas": "n/a — eval de decisão não envolve UI",
+    "negocio": "bloqueado — I13 exige rótulos humanos e split held-out",
+    "logica": "contrato do runner conferido; scorecards não produzidos",
+    "perf": "n/a — nenhuma suíte executada neste relatório",
+    "elegivelParaContraprove": false,
+    "nota": "Relatório de bloqueio; não usar como evidência de Completed nem como aprovação da camada de decisão."
+  },
+  "brainStore": [
+    "regras/projetos/harness/decision-eval-report-shape",
+    "sessoes/harness/2026-11-27"
+  ],
+  "thresholds": {
+    "minimumLabels": 50,
+    "minimumAutoPrecision": 0.95
+  },
+  "labels": null,
+  "split": null,
+  "metrics": null,
+  "heldOut": null,
+  "blockers": [
+    "insufficient-labels",
+    "missing-held-out",
+    "no-auto-predictions"
+  ],
+  "blockerDetails": [
+    "insufficient-labels: nenhum arquivo de rótulos humanos foi fornecido no repositório; o runner exige no mínimo 50 rótulos.",
+    "missing-held-out: não há split held-out (nem train) rotulado por humano; o runner exige as duas partições.",
+    "no-auto-predictions: sem held-out rotulado não existe precisão observável da rota auto para comparar com o limite 0,95."
+  ],
+  "coverage_report": {
+    "validated": [
+      "contrato de saída de scripts/decision-eval.mjs",
+      "limiares: 50 rótulos e precisão auto >= 0,95 no held-out"
+    ],
+    "blocked": [
+      "I13/DL-08: rótulos humanos e split held-out ausentes"
+    ],
+    "notEvaluated": [
+      "zero regressão crítica",
+      "CI/baseline verde"
+    ]
+  },
+  "bugs_identified": [
+    "Evidência I13 ausente no caminho canônico harness/decision-layer-eval.json apontada pelo code-reviewer."
+  ],
+  "screenshots": [],
+  "cleanup": {
+    "ports": [],
+    "processes": [],
+    "note": "nenhum servidor, porta ou processo iniciado"
+  }
+}

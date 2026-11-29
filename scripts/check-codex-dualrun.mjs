@@ -1,4 +1,6 @@
 import { execSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,7 +32,6 @@ const ALLOWED_EXCEPTIONS = new Set([
   ".opencode/plugins/__tests__/gate.spec.mjs",
   ".opencode/commands/harness-migrate.md",
   ".agents/agents/code-reviewer/PROMPT.md",
-  ".agents/agents/orchestrator/AGENT.md",
   ".agents/agents/qa-engineer/AGENT.md",
   ".agents/agents/security-engineer/AGENT.md",
   ".agents/rules/deepsearch.md",
@@ -43,8 +44,35 @@ const ALLOWED_EXCEPTIONS = new Set([
   ".agents/rules/workflow.md",
 ]);
 
-export function isForbiddenPath(p) {
+// ADR-001 de prd-laya-decision-layer: a isenção vale SÓ para este conteúdo
+// congelado. Qualquer diff posterior nos dois adaptadores volta a ser hit;
+// o hash, não o comentário, é o escopo da aprovação.
+const HASHED_EXCEPTIONS = new Map([
+  [".opencode/plugins/decision.js", "43a1a77d3284f1ca2cd5c7b7652fa99cff0e132ad9b9aa8042537766516be5f2"],
+  [".opencode/plugins/lib/decision-adapter.mjs", "56673f750c6ba20bcb9706e86afaed6efc87483a4cc24d6665c9cecc685b4b9c"],
+  // Contrato Discovery (2026-11-27): a isenção vale SÓ para o conteúdo publicado
+  // de PM; engineer segue na escolha A anterior e orchestrator foi republicado
+  // no contrato P1 abaixo. Mutação volta a ser hit até nova delegação.
+  [".agents/agents/product-manager/AGENT.md", "1747b446bff4e45d2b965bd6e3f507ae54586e40b3ab7eb73020b1aefda5e579"],
+  // Contrato P1 (2026-11-27): architect passa a ter critérios observáveis e o
+  // orchestrator roteia adr-authoring sob harness-adr. A isenção cobre SÓ estes
+  // bytes publicados nos três hosts; qualquer mutação volta a ser hit.
+  [".agents/agents/architect/AGENT.md", "7630ffafc310b6e0c45e5e7038471b9f88ae1385efd96a1236bfa409c4ebf4d8"],
+  [".agents/agents/orchestrator/AGENT.md", "61fe457aaff05ca372370c6b73fcf40133a7150be145edae98222101c025b213"],
+  [".agents/agents/engineer/AGENT.md", "6564d9304c6416ed6c42c3fc01fae02717f80873001b2cf5a61a05f7ada377ef"],
+]);
+
+export function isForbiddenPath(p, root = REPO_ROOT) {
   const n = p.replace(/\\/g, "/");
+  if (HASHED_EXCEPTIONS.has(n)) {
+    try {
+      const content = readFileSync(path.join(root, n));
+      if (createHash("sha256").update(content).digest("hex") === HASHED_EXCEPTIONS.get(n)) return false;
+    } catch {
+      // arquivo ausente/ilegível não é exceção: fail-closed
+    }
+    return FORBIDDEN.some((re) => re.test(n));
+  }
   if (ALLOWED_EXCEPTIONS.has(n)) return false;
   // drift externo aceito pelo owner 2026-11-24 — pacote de skills é baseline.
   // Demais caminhos .agents/** (rules, schemas, agents) seguem proibidos.
@@ -71,7 +99,7 @@ export function collectChangedPaths(root = REPO_ROOT) {
 
 export function checkCodexDualRun(root = REPO_ROOT) {
   const changed = collectChangedPaths(root);
-  const hits = changed.filter(isForbiddenPath);
+  const hits = changed.filter((p) => isForbiddenPath(p, root));
   return { ok: hits.length === 0, hits, checked: changed.length };
 }
 

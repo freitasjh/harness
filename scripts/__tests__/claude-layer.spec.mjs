@@ -71,11 +71,11 @@ describe("camada Claude do harness", () => {
   it("publica skills próprias e exclui as três locked", () => {
     const dir = path.join(REPO, ".claude", "skills");
     const names = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-    assert.equal(names.length, 32);
+    assert.equal(names.length, 34);
     for (const locked of ["react-components", "react-best-practices", "nestjs-best-practices"]) {
       assert.ok(!names.includes(locked), `skill locked publicada: ${locked}`);
     }
-    for (const canonical of ["harness-workflow", "harness-prd", "harness-adr", "harness-review", "harness-bootstrap", "codebase-analysis"]) {
+    for (const canonical of ["harness-workflow", "harness-prd", "harness-adr", "adr-authoring", "harness-review", "harness-bootstrap", "codebase-analysis", "product-discovery-prd"]) {
       assert.ok(names.includes(canonical), `skill canônica ausente: ${canonical}`);
     }
   });

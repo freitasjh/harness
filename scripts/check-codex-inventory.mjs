@@ -23,9 +23,10 @@ export function countRules(root) {
 
 export function countSkills(root) {
   const dir = path.join(root, ".agents", "skills");
-  // Critério medido: entradas não ocultas em .agents/skills (29 dirs de skill
-  // + 4 auxiliares: LICENSE-* ×3 e VENDOR-NOTICE.md = 33). Inclui brainstorming
-  // e o pacote ampliado de deepsearch. `.vendor-lock.json` é oculto e não entra.
+  // Critério medido: entradas não ocultas em .agents/skills. Inclui brainstorming,
+  // o pacote ampliado de deepsearch e a skill própria product-discovery-prd
+  // (41 entradas em 2026-11-27, com adr-authoring). `.vendor-lock.json` é
+  // oculto e não entra.
   return fs.readdirSync(dir).filter((name) => !name.startsWith(".")).length;
 }
 
@@ -84,7 +85,7 @@ export function checkCodexInventory(root = REPO_ROOT) {
   }
   try {
     skills = countSkills(root);
-    if (skills !== 39) problems.push(`skills: ${skills}, esperado 39`);
+    if (skills !== 41) problems.push(`skills: ${skills}, esperado 41`);
   } catch (e) {
     problems.push(`.agents/skills indisponível: ${e.message}`);
   }

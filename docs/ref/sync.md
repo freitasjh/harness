@@ -96,3 +96,32 @@ medido por `scripts/__tests__/commands.spec.mjs`.
 A cobertura de testes do sincronizador está em `scripts/__tests__/sync.spec.mjs`
 (init/update/doctor, G1..G10, N1..N9, I1, NET-01 de rede-zero) e
 `scripts/__tests__/commands.spec.mjs`.
+
+## Camada de decisão (Laya)
+
+`node scripts/harness-decide.mjs [--config <path>] [--telemetry <path>]` lê um
+objeto JSON em stdin e escreve uma linha JSON em stdout (`main`, `parseArgs`,
+`decide`); sem flags, usa `DEFAULT_CONFIG_PATH` e `DEFAULT_TELEMETRY_PATH`. A
+forma de entrada/saída, os modos e a telemetria estão em
+`docs/FUNCIONAMENTO.md` §4.8; gates e HITL continuam soberanos (I14). O contrato
+congelado é I1..I14 do ADR de `prd-laya-decision-layer`, não replicado aqui.
+
+Para obter, instalar e validar o executável exigido pelo runtime, veja
+[Instalação e validação do provider local `laya-local`](laya-local-install.md):
+o harness não distribui o binário e `active` continua dependendo de eval humano,
+smoke nos três hosts e aprovação explícita.
+
+O `doctor` continua somente leitura e ganha `checkDecisionLayer`
+(`scripts/harness-sync.mjs`), que segue o modo do config:
+
+| Modo | Checagem no `doctor` |
+|---|---|
+| bloco ausente ou `off` | sem aviso nem FAIL de decisão |
+| `shadow` | `WARN decisionLayer` se faltar runtime `laya-local` ou `evalReport` válido; nunca FAIL |
+| `active` | `FAIL decisionLayer.runtime`, `FAIL decisionLayer.evalReport` ou `FAIL decisionLayer.policyVersion` quando pré-condição falta/diverge |
+
+Enum fora de `off|shadow|active` falha com `FAIL decisionLayer.mode`. A
+disponibilidade do runtime é sondada no PATH por `decisionRuntimeAvailable`
+(sem executá-lo); nenhuma variável de ambiente desliga a checagem (I9).
+`init` cria `mode: off` e `update` preserva o config existente (I7). Nenhum
+verbo liga a camada nem registra `active` como aprovado.
