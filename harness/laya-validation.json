@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "demand": "laya-validation",
+  "agent": "qa-engineer",
+  "phase": "Testing",
+  "gitSha": "2d119e0a16a48d4239cb230341302c338659f380",
+  "commands": [
+    {
+      "cmd": "env -u HARNESS_GATES node --test scripts/__tests__/decision-bootstrap.spec.mjs scripts/__tests__/decision-config.spec.mjs scripts/__tests__/decision-doctor.spec.mjs scripts/__tests__/decision-eval.spec.mjs scripts/__tests__/decision-host-parity.spec.mjs scripts/__tests__/decision-policy.spec.mjs scripts/__tests__/decision-telemetry.spec.mjs scripts/__tests__/harness-decide.spec.mjs scripts/__tests__/laya-provider.spec.mjs",
+      "exitCode": 1,
+      "durationMs": 1784,
+      "stdoutHash": "sha256:126eee1e4f0943d6906968d3b44d3307b7af1073a7dd51a01d0dd131aa39ac78",
+      "role": "limiting-condition",
+      "note": "Execução dentro do sandbox; saída combinada stdout/stderr, tests 9, pass 8, fail 1, skipped 0. Não é a base do veredito final: ver contraprova externa abaixo."
+    },
+    {
+      "cmd": "env -u HARNESS_GATES node --test scripts/__tests__/decision-bootstrap.spec.mjs scripts/__tests__/decision-config.spec.mjs scripts/__tests__/decision-doctor.spec.mjs scripts/__tests__/decision-eval.spec.mjs scripts/__tests__/decision-host-parity.spec.mjs scripts/__tests__/decision-policy.spec.mjs scripts/__tests__/decision-telemetry.spec.mjs scripts/__tests__/harness-decide.spec.mjs scripts/__tests__/laya-provider.spec.mjs",
+      "exitCode": 0,
+      "durationMs": 2770.988058,
+      "stdoutHash": "n/a-contraprova-stdout-completo-nao-capturado",
+      "role": "contraprova",
+      "executedBy": "owner (fora do sandbox)",
+      "countsObserved": {
+        "tests": 80,
+        "suites": 9,
+        "pass": 80,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 2770.988058
+      },
+      "note": "Contraprova final fora do sandbox após a correção de LQ-1: exit 0, 80/80 testes, DL-09 6/6 e DL-02 14/14 (inclui whenScriptIsExecuted_thenEntrypointWritesFullDecisionContract). stdoutHash não foi observado (stdout completo não fornecido); declarado como não-capturado, nunca inferido."
+    },
+    {
+      "cmd": "env -u HARNESS_GATES node scripts/__tests__/decision-host-parity.spec.mjs",
+      "exitCode": 1,
+      "durationMs": 642,
+      "stdoutHash": "sha256:6b1ec5b92deaa7bfe8db07175346cbc86319e7ba8cb2df27e31e7625bf921082",
+      "role": "limiting-condition",
+      "note": "Diagnóstico dentro do sandbox: 6 testes, 4 pass, 2 fail ('opencode não reportou policy-mismatch' e \"'off' !== 'shadow'\"). Superado pela contraprova externa 6/6."
+    },
+    {
+      "cmd": "env -u HARNESS_GATES node -e 'const {spawnSync}=require(\"node:child_process\"); const r=spawnSync(process.execPath,[\"-e\",\"process.stdout.write(\\\"ok\\\")\"],{encoding:\"utf8\"}); console.log(JSON.stringify({status:r.status,error:r.error&&{code:r.error.code,message:r.error.message},stdout:r.stdout,stderr:r.stderr}))'",
+      "exitCode": 0,
+      "durationMs": 66,
+      "stdoutHash": "sha256:5e22e21b567abc5a13e4c4b2b2d3387f1c9865c56becd577872452ec1f9dcaa9",
+      "note": "Sonda de ambiente: spawnSync de node retorna error.code=EPERM com stdout vazio, apesar de status=0."
+    },
+    {
+      "cmd": "env -u HARNESS_GATES node scripts/decision-eval.mjs --help",
+      "exitCode": 1,
+      "durationMs": 25,
+      "stdoutHash": "sha256:7e5dd3487ba3fca69f917905060c74673f705eaa651aa8c4a7eeeb4fc6ad97c3",
+      "note": "Saída: 'decision-eval: flag desconhecida: --help'. Help não é flag implementada; nenhum rótulo foi criado."
+    },
+    {
+      "cmd": "printf '{}\\n' | env -u HARNESS_GATES node scripts/harness-decide.mjs --help",
+      "exitCode": 0,
+      "durationMs": 45,
+      "stdoutHash": "sha256:0fd9f05a7a2453dbe8ebc33c689358ab7dbc37680e82d1e2bdbe025d5aa9904d",
+      "note": "--help é ignorado pelo parseArgs; o comando tratou a entrada como pedido JSON e emitiu review/decision-error."
+    },
+    {
+      "cmd": "env -u HARNESS_GATES node scripts/decision-eval.mjs --labels <tmp>/labels-ausentes.jsonl --out <tmp>/report.json",
+      "exitCode": 1,
+      "durationMs": 25,
+      "stdoutHash": "sha256:570251989ccb66510999391e48d3d5919fdbab2e741391cad26eec0483121a88",
+      "note": "Smoke negativo: ENOENT para rótulos ausentes; nenhum arquivo de relatório foi gravado no tmp."
+    },
+    {
+      "cmd": "printf '<payload JSON>' | env -u HARNESS_GATES node scripts/harness-decide.mjs --config <tmp>/off/config.json --telemetry <tmp>/off/telemetry.jsonl",
+      "exitCode": 0,
+      "durationMs": 57,
+      "stdoutHash": "sha256:55e197acbb503f3e3d7a203c3852f98976e7cbfd0fa0a342e45acce530777c2f",
+      "note": "off: route=review, reason_codes=[decision-off], mode=off; nenhum arquivo de telemetria criado."
+    },
+    {
+      "cmd": "printf '<payload JSON>' | env -u HARNESS_GATES node scripts/harness-decide.mjs --config <tmp>/shadow/config.json --telemetry <tmp>/shadow/telemetry.jsonl",
+      "exitCode": 0,
+      "durationMs": 58,
+      "stdoutHash": "sha256:606866f34e6a12bd58cd2e7b108be026924afa4131ec406e92fc76650caa85d1",
+      "note": "shadow: route=review, reason_codes=[decision-error,decision-shadow], mode=shadow; telemetria JSONL criada com permissão 0600 e payload_hash, sem 'demand' literal."
+    },
+    {
+      "cmd": "printf '<payload JSON>' | env -u HARNESS_GATES node scripts/harness-decide.mjs --config <tmp>/active/config.json --telemetry <tmp>/active/telemetry.jsonl",
+      "exitCode": 0,
+      "durationMs": 62,
+      "stdoutHash": "sha256:05ea404a3ad7064ca0a4ff0be5d8518024a91d415db678b76c74a2b419f85fee",
+      "note": "active com pré-condições ausentes: effective mode=shadow, reason_codes=[decision-degraded,decision-error,decision-shadow]; telemetria 0600. active aprovado não foi exercitado."
+    },
+    {
+      "cmd": "env -u HARNESS_GATES node --input-type=module -e 'import {DEFAULT_CONFIG_PATH} from \"./scripts/harness-decide.mjs\"; import {existsSync} from \"node:fs\"; console.log(JSON.stringify({DEFAULT_CONFIG_PATH,exists:existsSync(DEFAULT_CONFIG_PATH)}))'",
+      "exitCode": 0,
+      "durationMs": 40,
+      "stdoutHash": "sha256:bc3148c1da82fc097c2c6c71d78ec737ae9ea63eaac8918774e384e48bdcab50",
+      "role": "historico-do-bug",
+      "note": "Histórico LQ-1 (antes da correção): DEFAULT_CONFIG_PATH apontava para scripts/harness.config.json e exists=false; sem --config caía em review/decision-error."
+    },
+    {
+      "cmd": "env -u HARNESS_GATES node --input-type=module -e 'import {DEFAULT_CONFIG_PATH} from \"./scripts/harness-decide.mjs\"; import {existsSync} from \"node:fs\"; console.log(JSON.stringify({DEFAULT_CONFIG_PATH,exists:existsSync(DEFAULT_CONFIG_PATH)}))'",
+      "exitCode": 0,
+      "durationMs": 67,
+      "stdoutHash": "sha256:c3c90f502ae79e5840f6de86a93928827c15761f5debedb1f4e9aa7d7f0fef98",
+      "role": "contraprova-LQ-1",
+      "note": "Após a correção: DEFAULT_CONFIG_PATH aponta para a raiz do repo e exists=true."
+    },
+    {
+      "cmd": "printf '{}\\n' | env -u HARNESS_GATES node scripts/harness-decide.mjs",
+      "exitCode": 0,
+      "durationMs": 82,
+      "stdoutHash": "sha256:55e197acbb503f3e3d7a203c3852f98976e7cbfd0fa0a342e45acce530777c2f",
+      "role": "contraprova-LQ-1",
+      "note": "CLI sem --config, dentro do sandbox: exit 0, JSON completo no stdout, reason_codes=[decision-off] (não decision-error)."
+    }
+  ],
+  "counts": {
+    "unit": { "passed": 80, "failed": 0, "skipped": 0 },
+    "it": { "passed": 0, "failed": 0, "skipped": 0 },
+    "frontend": { "passed": 0, "failed": 0, "skipped": 0 }
+  },
+  "countsNote": "unit = contagens da contraprova final executada fora do sandbox (tests 80, suites 9, pass 80, fail 0, skipped 0). A execução inicial dentro do sandbox ficou registrada como limiting condition (9 arquivos: 8 pass, 1 fail; DL-09 4/6 por EPERM) e não entra no veredito final. it/frontend = 0 (sem suítes IT e sem UI).",
+  "evaluation": {
+    "veredito": "BLOCKED (prontidão de produção); contrato/funções PASS na contraprova final",
+    "contratoFuncoes": "PASS — 80/80 specs fora do sandbox, DL-09 6/6 e DL-02 14/14 com o novo teste do entrypoint; modos off/shadow/active exercitados e LQ-1 resolvido",
+    "prontidaoProducao": "BLOCKED apenas por falta de 50 rótulos humanos/held-out e smoke manual real nos três hosts",
+    "telas": "n/a — camada de decisão não tem UI; harness.config.json.e2e.steps=[] e skipPolicy=n/a-explicit",
+    "negocio": "off/shadow utilizáveis com --config explícito; active permanece bloqueado (harness/decision-layer-eval.json: status=blocked, activeAllowed=false, labels=null)",
+    "logica": "contrato I2/I3 presente nos três modos; política fail-closed confirmada; paridade 6/6 e entrypoint DL-02 14/14 na contraprova final; EPERM restrito ao sandbox",
+    "perf": "n/a — não houve medição de desempenho; apenas durações dos comandos registradas",
+    "elegivelParaContraprove": false,
+    "contraprovaExecutada": true,
+    "contraprovaResumo": "exit 0; tests 80; suites 9; pass 80; fail 0; cancelled 0; skipped 0; duration_ms 2770.988058; DL-09 6/6; DL-02 14/14",
+    "elegibilidadeNota": "Contraprova técnica final executada; ainda não elegível para Completed porque os 50 rótulos humanos/held-out e o smoke manual real permanecem pendentes.",
+    "stdoutHashBasis": "sha256 do stdout+stderr capturado em variável de shell, sem o newline final",
+    "modosExercitados": {
+      "off": {
+        "config": "temporária com decisionLayer.mode=off",
+        "exitCode": 0,
+        "route": "review",
+        "reason_codes": ["decision-off"],
+        "telemetria": "ausente",
+        "resultado": "PASS"
+      },
+      "shadow": {
+        "config": "temporária com decisionLayer.mode=shadow",
+        "exitCode": 0,
+        "route": "review",
+        "reason_codes": ["decision-error", "decision-shadow"],
+        "telemetria": "JSONL 0600 com event=decision_route e payload_hash",
+        "resultado": "PASS (contrato; provider local ausente)"
+      },
+      "active": {
+        "config": "temporária com decisionLayer.mode=active e sem eval/runtime/baseline válidos",
+        "exitCode": 0,
+        "route": "review",
+        "reason_codes": ["decision-degraded", "decision-error", "decision-shadow"],
+        "telemetria": "JSONL 0600 com mode=shadow",
+        "resultado": "PASS na degradação; active real NÃO exercitado"
+      }
+    },
+    "observacoes": [
+      "Nenhuma rede foi usada; provider local 'laya-local' não está no PATH.",
+      "Todos os processos de teste foram executados com env -u HARNESS_GATES.",
+      "A contraprova final 80/80 foi executada pelo owner fora do sandbox; a execução inicial com EPERM é limiting condition, não divergência de código.",
+      "LQ-1 foi fechado pelo backend-engineer com HERE_FILE no guard e HERE=dirname(HERE_FILE) nos defaults; QA apenas registrou a evidência.",
+      "Os arquivos temporários dos smoke tests foram removidos ao final de cada comando.",
+      "Nenhuma aprovação de active foi inventada: o relatório canônico de eval continua blocked."
+    ]
+  },
+  "test_results": {
+    "mandatory_specs": {
+      "contraprova_fora_do_sandbox": {
+        "command_files": 9,
+        "tests": 80,
+        "suites": 9,
+        "passed": 80,
+        "failed": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "duration_ms": 2770.988058,
+        "destaques": ["DL-09 paridade 6/6", "DL-02 14/14 com whenScriptIsExecuted_thenEntrypointWritesFullDecisionContract"],
+        "resultado": "PASS"
+      },
+      "execucao_dentro_do_sandbox": {
+        "role": "limiting-condition",
+        "command_files": 9,
+        "passed": 8,
+        "failed": 1,
+        "skipped": 0,
+        "exitCode": 1,
+        "failing_file": "scripts/__tests__/decision-host-parity.spec.mjs",
+        "causa": "spawnSync/execFileSync de node falha com EPERM no sandbox"
+      }
+    },
+    "host_parity_detail": {
+      "contraprova_fora_do_sandbox": {
+        "tests": 6,
+        "passed": 6,
+        "failed": 0,
+        "resultado": "PASS"
+      },
+      "execucao_dentro_do_sandbox": {
+        "role": "limiting-condition",
+        "tests": 6,
+        "passed": 4,
+        "failed": 2,
+        "failures": [
+          "whenPolicyVersionDiverges_thenEveryHostReturnsReviewPolicyMismatch: opencode não reportou policy-mismatch",
+          "whenDepsAreAbsent_thenRootComesFromPayloadAndParityHolds: 'off' !== 'shadow'"
+        ],
+        "limiting_condition": "spawnSync de node falha com EPERM no sandbox; adaptadores caem no fallback canônico review/decision-error"
+      }
+    },
+    "passing_spec_files": [
+      "scripts/__tests__/decision-bootstrap.spec.mjs",
+      "scripts/__tests__/decision-config.spec.mjs",
+      "scripts/__tests__/decision-doctor.spec.mjs",
+      "scripts/__tests__/decision-eval.spec.mjs",
+      "scripts/__tests__/decision-policy.spec.mjs",
+      "scripts/__tests__/decision-telemetry.spec.mjs",
+      "scripts/__tests__/harness-decide.spec.mjs",
+      "scripts/__tests__/laya-provider.spec.mjs"
+    ],
+    "smoke": [
+      { "cenario": "help decision-eval", "resultado": "FAIL observado (flag não implementada), exit=1" },
+      { "cenario": "help harness-decide", "resultado": "flag ignorada; JSON emitido, exit=0" },
+      { "cenario": "eval sem rótulos", "resultado": "PASS fail-closed, exit=1, sem relatório gravado" },
+      { "cenario": "JSON off/shadow/active", "resultado": "PASS com --config explícito" },
+      {
+        "cenario": "default sem --config",
+        "resultado": "PASS após a correção — JSON completo, reason_codes=[decision-off]",
+        "historico": "antes da correção: FAIL com decision-error por config inexistente em scripts/"
+      }
+    ]
+  },
+  "coverage_report": {
+    "validated": [
+      "contraprova final fora do sandbox: 80/80 testes, DL-09/I12 6/6 e DL-02 14/14 com teste do entrypoint",
+      "LQ-1 resolvido: DEFAULT_ROOT_DIR volta a apontar para a raiz e o CLI sem --config emite contrato completo",
+      "RF-01/RF-02/RF-03/RF-05/RF-06: contrato JSON, off sem provider/telemetria e shadow com telemetria",
+      "RF-04/RF-07/RF-08/RF-09/RF-13: specs de política, doctor e harness-decide verdes",
+      "RF-10: telemetria sanitizada com 0600 e payload_hash nos smoke tests",
+      "RF-11/RF-12: specs de bootstrap e doctor verdes",
+      "RF-14: runner de eval falha fechado sem rótulos; não inventa métricas",
+      "docs/FUNCIONAMENTO.md §4.8: modos e degradação conferidos na prática"
+    ],
+    "blocked": [
+      "I13/DL-08 aprovação de active: 50 rótulos humanos e split held-out ausentes",
+      "smoke manual real nos três hosts (DL-09 pendente no VERIFY)"
+    ],
+    "notEvaluated": [
+      "provider laya-local real com spawn bem-sucedido",
+      "regressão da suíte completa commands.suiteFull fora do sandbox (executado apenas o subconjunto de 9 specs de decisão)",
+      "desempenho e E2E (config sem etapas e sem frontend)"
+    ]
+  },
+  "bugs_identified": [
+    {
+      "id": "LQ-1",
+      "severity": "medium",
+      "title": "DEFAULT_CONFIG_PATH resolve para scripts/harness.config.json",
+      "source": "scripts/harness-decide.mjs:9-10",
+      "impact": "Sem --config, o comando documented em docs/FUNCIONAMENTO.md §4.8 falha fechado com review/decision-error em vez de ler o harness.config.json da raiz.",
+      "status": "resolved",
+      "resolvedBy": "backend-engineer (não QA)",
+      "resolution": {
+        "code": "scripts/harness-decide.mjs:8-11 separa HERE_FILE (guard de entrypoint em :127) de HERE=dirname(HERE_FILE) para DEFAULT_ROOT_DIR/DEFAULT_CONFIG_PATH/DEFAULT_TELEMETRY_PATH",
+        "regression_test": "scripts/__tests__/harness-decide.spec.mjs:112 — whenScriptIsExecuted_thenEntrypointWritesFullDecisionContract",
+        "probe_default_path": "DEFAULT_CONFIG_PATH=.../harness.config.json, exists=true, exit 0",
+        "probe_cli": "printf '{}\\n' | env -u HARNESS_GATES node scripts/harness-decide.mjs → exit 0, JSON completo, reason_codes=[decision-off]",
+        "final_contraprova": "exit 0; 80/80 testes; DL-09 6/6; DL-02 14/14"
+      },
+      "history": [
+        "QA inicial: DEFAULT_CONFIG_PATH=.../scripts/harness.config.json, exists=false; sem --config caía em review/decision-error.",
+        "Contraprova intermediária 77/77 ainda registrava LQ-1 aberto; não cobria a invocação sem --config.",
+        "Correção do backend-engineer introduziu HERE_FILE/HERE e o teste de entrypoint; contraprova final 80/80 fechou o bug."
+      ]
+    }
+  ],
+  "screenshots": [],
+  "brainStore": [
+    "regras/projetos/harness/laya-default-config-path",
+    "sessoes/harness/2026-11-29-laya-qa"
+  ],
+  "cleanup": {
+    "ports": [],
+    "processes": [],
+    "note": "Nenhum servidor/porta/processo iniciado; diretórios /tmp/laya-qa.* e /tmp/laya-eval.* removidos por trap. Nenhum pkill executado."
+  },
+  "selfReported": true,
+  "schema_validation": {
+    "status": "valid",
+    "schema": ".agents/schemas/harness-report.schema.json",
+    "validator": ".opencode/plugins/gate.js::reportSchemaViolations",
+    "command": "env -u HARNESS_GATES node --input-type=module -e 'import {readFileSync} from \"node:fs\"; import {reportSchemaViolations} from \"./.opencode/plugins/gate.js\"; const report=JSON.parse(readFileSync(\"harness/laya-validation.json\",\"utf8\")); const schema=JSON.parse(readFileSync(\".agents/schemas/harness-report.schema.json\",\"utf8\")); const violations=reportSchemaViolations(report,schema); console.log(JSON.stringify({ok:violations.length===0,violations})); if(violations.length) process.exitCode=1;' 2>/dev/null",
+    "exitCode": 0,
+    "durationMs": 38,
+    "stdoutHash": "sha256:abb08c41766b01cbcfb1bf8bdb4b0575841c568999bd7e3a66b10955d2ef51ea",
+    "output": "{\"ok\":true,\"violations\":[]}",
+    "note": "Revalidação após a contraprova final 80/80 e o fechamento de LQ-1, com o validador canônico do gate. stderr descartado apenas para remover o aviso MODULE_TYPELESS_PACKAGE_JSON, irrelevante ao resultado."
+  }
+}

@@ -1,5 +1,7 @@
 import { describe, it, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { tempScope } from "../test-temp.mjs";
 import { checkCodexInventory, countAgents, countRules, countSkills, countInventoryRows, REPO_ROOT } from "../check-codex-inventory.mjs";
 
@@ -12,10 +14,10 @@ describe("IC-01 — inventário de superfícies (7) + contagens", () => {
     assert.equal(countInventoryRows(REPO_ROOT), 7);
   });
 
-  it("repo real: agentes=11, regras=8, skills=39", () => {
+  it("repo real: agentes=11, regras=8, skills=41", () => {
     assert.equal(countAgents(REPO_ROOT), 11);
     assert.equal(countRules(REPO_ROOT), 8);
-    assert.equal(countSkills(REPO_ROOT), 39);
+    assert.equal(countSkills(REPO_ROOT), 41);
   });
 
   it("checkCodexInventory ok no repo real", () => {
@@ -38,5 +40,22 @@ describe("IC-01 — inventário de superfícies (7) + contagens", () => {
     const res = checkCodexInventory(root);
     assert.equal(res.ok, false);
     assert.ok(res.problems.some((p) => /inventário|Superfície opencode|agentes|skills/.test(p)));
+  });
+
+  it("skill própria publicada no Claude e referenciada pelo PM nos três hosts", () => {
+    const source = readFileSync(join(REPO_ROOT, ".agents/skills/product-discovery-prd/SKILL.md"), "utf8");
+    const published = readFileSync(join(REPO_ROOT, ".claude/skills/product-discovery-prd/SKILL.md"), "utf8");
+    assert.equal(published, source, "corpo da skill divergiu na publicação Claude");
+    for (const rel of [
+      ".agents/agents/product-manager/AGENT.md",
+      ".codex/agents/product-manager.toml",
+      ".claude/agents/product-manager.md",
+    ]) {
+      const text = readFileSync(join(REPO_ROOT, rel), "utf8");
+      assert.match(text, /product-discovery-prd/, `${rel} sem referência da skill`);
+      assert.equal((text.match(/^- C\d+\. /gm) ?? []).length, 9, `${rel} perdeu critério behavioral`);
+    }
+    const claudePm = readFileSync(join(REPO_ROOT, ".claude/agents/product-manager.md"), "utf8");
+    assert.match(claudePm, /^  - product-discovery-prd$/m, "frontmatter Claude sem a skill");
   });
 });

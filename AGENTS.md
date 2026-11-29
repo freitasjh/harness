@@ -74,3 +74,4 @@ node scripts/acceptance-clean-room.mjs
 [`docs/ref/acceptance.md`](docs/ref/acceptance.md); os mecanismos e garantias em
 [`docs/FUNCIONAMENTO.md`](docs/FUNCIONAMENTO.md). Cite sempre símbolo ou seção —
 nunca `arquivo.ext:NNN` em `docs/**`.
+A seção viva da camada de decisão está em [`docs/FUNCIONAMENTO.md` §4.8](docs/FUNCIONAMENTO.md#48-camada-de-decisão); o contrato congelado fica no ADR.

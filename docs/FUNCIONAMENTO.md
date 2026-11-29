@@ -31,6 +31,7 @@ parcial, dependente de CI ou apenas de processo, o nível é marcado
    - [4.5 GATE-04 — pausa HITL](#45-gate-04--pausa-hitl)
    - [4.6 GATE-05 — higiene, path protegido e escopo do qa-engineer](#46-gate-05--higiene-path-protegido-e-escopo-do-qa-engineer)
    - [4.7 Config fail-closed, kill-switch e selo](#47-config-fail-closed-kill-switch-e-selo)
+   - [4.8 Camada de decisão](#48-camada-de-decisão)
 5. [Processo](#5-processo)
    - [5.1 Prompt Gate](#51-prompt-gate)
    - [5.2 SDD P0..P6](#52-sdd-p0p6)
@@ -348,6 +349,37 @@ Nos detalhes do deny, paths são reduzidos a **basename** e o agente a um enum c
 - **Selo**: de `HARNESS_SEAL_JSON` fora do worktree (`loadPublishedSeal`);
   ausente ⇒ `empty-seal`, divergência ⇒ lista de chaves (`verifySealOrDeny`).
 
+### 4.8 Camada de decisão
+
+Camada **consultiva** e por projeto, configurada em `harness.config.json`
+(`decisionLayer`); os modos vêm de `MODES`/`readDecisionLayer` e o modo efetivo
+de `resolveEffectiveMode` (I1). Nenhum modo autoriza escrita ou fecha ciclo:
+`gate.js`, `checkAnchorB`, `checkPicco`, `checkWriteAccess` e o HITL continuam
+soberanos (I14). 🟡 processo — a rota é uma proposta; `active` aqui é só o
+contrato do ADR, não um estado aprovado neste repo.
+
+| Modo | Comportamento |
+|---|---|
+| `off` (default) | `decide` não chama o provider e não grava evento |
+| `shadow` | registra a decisão na telemetria sem alterar a delegação |
+| `active` | propõe rota; pré-condição faltante degrada para `shadow` com `reason_code=decision-degraded` (`resolveEffectiveMode`, I5) |
+
+**Contrato JSON (I2/I3).** `node scripts/harness-decide.mjs [--config <path>]
+[--telemetry <path>]` lê JSON em stdin e devolve uma linha JSON em stdout
+(`main`, `parseArgs`, `decide`). Saída mínima: `agent`, `skill`, `phase`,
+`route`, `abstain`, `prediction_set`, `unbound`, `reason_codes`,
+`policy_version` — a implementação acrescenta `mode`. `applyDecisionPolicy`
+trata `abstain`, `prediction_set` ambíguo e rota inválida como `review`, e não
+usa `confidence` como autorização (I4). O contrato completo é I1..I14 do ADR de
+`prd-laya-decision-layer`; não é replicado aqui.
+
+**Telemetria (I6).** `buildDecisionEvent` grava o evento `decision_route` no
+JSONL existente em `.codex/harness-telemetry.jsonl` (`DEFAULT_TELEMETRY_PATH`)
+com metadados sanitizados, `reason_codes` e `payload_hash` — nunca prompt, args
+ou path absoluto. `persistDecisionTelemetry` é best-effort (não altera a
+decisão), com permissão `0600` e rotação por `TELEMETRY_MAX_BYTES`. O `doctor`
+por modo está em `docs/ref/sync.md` ("Camada de decisão (Laya)").
+
 ---
 
 ## 5. Processo
@@ -400,8 +432,8 @@ portões; `workflow.md` §2 define a esteira (etapa → artefato → portão); o
 
 ```mermaid
 flowchart TD
-    P0[P0 triagem e classificacao da rota] -->|P0 para P1: usuario aprova| P1[P1 SPEC e PROPOSAL]
-    P1 -->|P1 para P2: usuario aprova| P2[P2 PLAN e TASKS]
+    P0[P0 triagem e classificacao da rota] -->|P0 para P1: usuario aprova| P1[P1 SPEC do ADR]
+    P1 -->|P1 para P2: usuario aprova| P2[P2 TASKS do ADR]
     P2 -->|P2 para P3: usuario aprova| P3[P3 implementacao e code review]
     P3 -->|P3 para P4: usuario aprova| P4[P4 harness, suite e evidencia]
     P4 -->|P4 para P5: usuario aprova| P5[P5 VERIFY em 3 dimensoes]
@@ -413,8 +445,8 @@ flowchart TD
 | Portão | Momento | Artefato/produção | Registro | Nível |
 |---|---|---|---|---|
 | P0→P1 | fim da triagem | classificação Feature/Bugfix/Refactor | `workflow-state.json` | 🟡 humano (`orchestrator/AGENT.md`, portão P0→P1) |
-| P1→P2 | fim da Fase 1 | `PROPOSAL.md` + `SPEC.md` (com Delta Specs) | `artifacts.spec` | 🟡 humano (`orchestrator/AGENT.md`, portão P1→P2) |
-| P2→P3 | fim da Fase 2 | `PLAN.md` + `TASKS.md` (TDD-ready) | `gates.P1_P2`, `gates.P2_P3` | 🟡 humano, com check mecânico (`runSddChecks`, SDD-03) |
+| P1→P2 | fim da Fase 1 | `SPEC.md` do ADR (com Delta Specs) | `artifacts.spec` | 🟡 humano (`orchestrator/AGENT.md`, portão P1→P2) |
+| P2→P3 | fim da Fase 2 | `TASKS.md` do ADR (TDD-ready) | `gates.P1_P2`, `gates.P2_P3` | 🟡 humano, com check mecânico (`runSddChecks`, SDD-03) |
 | P3→P4 | fim da Fase 3 | código + code review + security review | `code_review_status` | 🟡 humano (`orchestrator/AGENT.md`, portão P3→P4) |
 | P4→P5 | fim da Fase 4 | `harness/<demand>.json` + H4 | `harness_status` | 🟠 parcial — o gate reexecuta o comando selado (`runContraprova`) |
 | P5→P6 | fim da Fase 5 | `VERIFY.md` (3 dimensões) | `verify` | 🟡 humano (`orchestrator/AGENT.md`, portão P5→P6) |
@@ -423,6 +455,11 @@ flowchart TD
 Etapas do ciclo por ADR: P1 spec (`SPEC.md`), P2 tasks (`TASKS.md`), P3 implementação,
 P4 review/harness, P5 verify (`VERIFY.md`), P6 archive (`workflow.md` §2); a exploração
 opcional é insumo do `engineer` (md-only; a skill `dev-planner` entrega parecer), não uma fase da esteira.
+
+`PROPOSAL.md` e `PLAN.md` permanecem apenas no modo legado `unit: legacy`,
+congelado para ciclos históricos; feature nova segue `ADR.md → SPEC.md → TASKS.md`
+(`sdd-compiler`, "SDD Compiler v2"). A linha do índice promove `legacy` para `adr`
+quando os artefatos do ciclo existem, sem novo gate de runtime.
 
 Feedback obrigatório após cada comando SDD: 10-point summary (`workflow.md` §2.3,
 `.agents/skills/sdd-feedback/SKILL.md`).
@@ -475,6 +512,21 @@ flowchart TD
 ("Esteira PRD → ADR → SDD"). Esta esteira **entra antes** do ciclo SDD para features; os
 portões P0..P6 continuam valendo depois dela, não no lugar dela
 (`orchestrator/AGENT.md`, "Esteira PRD → ADR → SDD", item 1).
+
+P0 carrega `product-discovery-prd` antes de delegar ou escrever o PRD (`harness-workflow`,
+"Portoes"); o `product-manager` aplica G1..G7 e roda `check-prd`, `harness-prd` detém só
+o contrato de artefato/gate, e o parecer técnico do `engineer` continua anexo em
+`RESEARCH.md` (`product-discovery-prd`, "Gates de saída"; `harness-prd`, "Harness PRD";
+`orchestrator/AGENT.md`, "Critérios de discovery").
+
+P1 carrega `adr-authoring` como detalhe de conteúdo sob `harness-adr`, sem trocar a
+propriedade de `ADR.md`/`ADR-INDEX.md` (`harness-workflow`, "Portões"; `harness-adr`,
+"Harness ADR"). A cadeia é `§16 aprovado → RESEARCH.md com parecer técnico anexo →
+ADR proposed + índice todo → humano → sdd-compiler`: A1..A9 são checklist semântico e
+`check-adr` verifica só forma (`adr-authoring`, "Gates de saída"). O arquiteto para em
+ADR + índice, sem `SPEC.md`, `TASKS.md`, código, branch ou commit
+(`architect/AGENT.md`, "Critérios de decisão"); `sdd-architecture-board` é lente
+read-only cujo delta proposto entra em `SPEC.md` e é mesclado por `sdd-compiler archive`.
 
 ```mermaid
 flowchart TD
