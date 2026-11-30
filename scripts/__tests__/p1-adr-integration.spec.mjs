@@ -92,6 +92,39 @@ describe("P1 — adr-authoring integrado sob harness-adr", () => {
     assert.doesNotMatch(text, /Dona de `ADR\.md` pelo orchestrator/i);
   });
 
+  it("when decision route is published_then the three prompts keep it advisory", () => {
+    const prompts = [
+      ["canonical", read(".agents/agents/orchestrator/AGENT.md")],
+      ["codex", publishedCodex("orchestrator")],
+      ["claude", publishedClaude("orchestrator").body],
+    ];
+    for (const [label, text] of prompts) {
+      markers(text, [
+        /^- C3\.1\. Após PICCO válido/m,
+        "PICCO válido",
+        "`spawn_agent`/`task`",
+        "`decisionLayer.mode != off`",
+        "`demand_id`",
+        "`agent_hint`",
+        "`skill_hint`",
+        "`phase_hint`",
+        "`policy_version`",
+        "`reason_codes`",
+        "node scripts/harness-decide.mjs",
+        "`agent`/`skill`/`phase`/`route`",
+        "`route=review`",
+        "`route=human`",
+        "antes de delegar",
+        "`route=auto`",
+        "`shadow`",
+        "`off`",
+        "PICCO, gate, HITL, âncora B e write-access continuam soberanos",
+        "`route` não autoriza escrita, ciclo, commit, PR ou gate",
+      ], label);
+      assert.doesNotMatch(text, /`route=auto`[^.\n]*(autoriza|satisfaz|substitui|libera)/i, `${label}: rota como autorização`);
+    }
+  });
+
   it("when workflow and harness-adr are read_then P1 names adr-authoring without swapping owner", () => {
     const workflow = read(".agents/skills/harness-workflow/SKILL.md");
     assert.match(workflow, /P1 Planning[^\n]*adr-authoring[^\n]*antes de delegar/m, "P1 não carrega adr-authoring");
