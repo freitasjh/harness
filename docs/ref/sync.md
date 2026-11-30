@@ -108,8 +108,17 @@ congelado é I1..I14 do ADR de `prd-laya-decision-layer`, não replicado aqui.
 
 Para obter, instalar e validar o executável exigido pelo runtime, veja
 [Instalação e validação do provider local `laya-local`](laya-local-install.md):
-o harness não distribui o binário e `active` continua dependendo de eval humano,
-smoke nos três hosts e aprovação explícita.
+o harness não distribui o SDK nem o peso do modelo; distribui apenas o
+adaptador `scripts/laya-local`. `active` continua dependendo de eval humano,
+smoke nos três hosts e aprovação explícita. O guia está em quatro partes:
+**instalar** (venv, `pip install -U laya`, copiar `scripts/laya-local` para o
+PATH), **configurar** (`decisionLayer` em `harness.config.json`, modos
+`off|shadow|active`, default `off`, sem env kill switch), **usar no fluxo**
+(PICCO válido → `decide` → delegação; `auto` não satisfaz gate e `review|human`
+exige revisão/HITL) e **validar/troubleshoot** (doctor, telemetria `0600`, eval
+de 50 rótulos com held-out, smoke nos três hosts, `active` bloqueado). A rota é
+advisory (`applyDecisionPolicy`, I14) e a integração não cria `reason_code`
+novo.
 
 O `doctor` continua somente leitura e ganha `checkDecisionLayer`
 (`scripts/harness-sync.mjs`), que segue o modo do config:

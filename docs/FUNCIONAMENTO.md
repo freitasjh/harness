@@ -355,14 +355,40 @@ Camada **consultiva** e por projeto, configurada em `harness.config.json`
 (`decisionLayer`); os modos vêm de `MODES`/`readDecisionLayer` e o modo efetivo
 de `resolveEffectiveMode` (I1). Nenhum modo autoriza escrita ou fecha ciclo:
 `gate.js`, `checkAnchorB`, `checkPicco`, `checkWriteAccess` e o HITL continuam
-soberanos (I14). 🟡 processo — a rota é uma proposta; `active` aqui é só o
-contrato do ADR, não um estado aprovado neste repo.
+soberanos (I14). **🟡 processo** — a rota é uma proposta consumida pelo
+orquestrador; `active` aqui é só o contrato do ADR, não um estado aprovado
+neste repo. A única fonte de ativação é `decisionLayer.mode`: não há env kill
+switch da camada (I9). `HARNESS_GATES=off` desliga os gates do runtime, não a
+camada de decisão (`isKillSwitchOff`, `runGatesShim`).
 
 | Modo | Comportamento |
 |---|---|
-| `off` (default) | `decide` não chama o provider e não grava evento |
-| `shadow` | registra a decisão na telemetria sem alterar a delegação |
-| `active` | propõe rota; pré-condição faltante degrada para `shadow` com `reason_code=decision-degraded` (`resolveEffectiveMode`, I5) |
+| `off` (default) | `decide` não chama o provider e não grava evento (`decide`, I1) |
+| `shadow` | registra a decisão na telemetria sem alterar a delegação (`decide`, I5) |
+| `active` | propõe rota sob os gates; pré-condição faltante degrada para `shadow` com `reason_code=decision-degraded` (`resolveEffectiveMode`, I5) |
+
+**Consumo no fluxo (orquestrador).** Após um bloco PICCO válido (`checkPicco`,
+GATE-02) e **antes** de `task`/`Agent`, o orquestrador monta a entrada
+(`demand_id`, `agent_hint`, `skill_hint`, `phase_hint`, `policy_version`,
+`reason_codes`) e chama `scripts/harness-decide.mjs` (`main`, `decide`, I2).
+Hooks e gestor de delegação não ganham canal advisory: `emitDeny`,
+`formatClaudeDeny` e `permission.task` continuam como são (parecer arquitetural
+2026-11-29; I14). A leitura da rota é consultiva:
+
+| `route` | Interpretação pelo orquestrador |
+|---|---|
+| `auto` | sugestão de rota; **não satisfaz nem substitui gate** — PICCO, HITL, path e anchor continuam aplicando (`applyDecisionPolicy`, I4/I14) |
+| `review` | não delegar automaticamente: manter para revisão humana/HITL (I4/I14) |
+| `human` | exigir julgamento/decisão humana explícita antes de delegar (I4/I14) |
+
+`reason_codes` são sinais, não autorização. A política define `decision-off`,
+`decision-input-invalid`, `decision-timeout`, `decision-error`,
+`decision-degraded`, `decision-shadow`, `decision-abstain`,
+`ambiguous-prediction-set`, `unbound`, `policy-mismatch`, `gate-denied` e
+`decision-invalid-route` (`applyDecisionPolicy`); códigos recebidos passam por
+`safeReasonCode`/`safe_reason`, sem criar categoria nova. `abstain` e
+`prediction_set` com mais de um item forçam `review`; `unbound` só é reportado
+(I4).
 
 **Contrato JSON (I2/I3).** `node scripts/harness-decide.mjs [--config <path>]
 [--telemetry <path>]` lê JSON em stdin e devolve uma linha JSON em stdout
@@ -379,6 +405,11 @@ com metadados sanitizados, `reason_codes` e `payload_hash` — nunca prompt, arg
 ou path absoluto. `persistDecisionTelemetry` é best-effort (não altera a
 decisão), com permissão `0600` e rotação por `TELEMETRY_MAX_BYTES`. O `doctor`
 por modo está em `docs/ref/sync.md` ("Camada de decisão (Laya)").
+
+Guia operacional em quatro partes — instalar, configurar, usar no fluxo e
+validar/troubleshoot — em `docs/ref/laya-local-install.md`. Ele registra o
+artefato exigido, o modelo ainda não validado pelo owner e o bloqueio de
+`active`; nenhum comando do guia liga a camada.
 
 ---
 

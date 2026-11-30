@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Adaptador mínimo: SDK laya -> contrato I3 do harness (JSON em stdin/stdout)."""
+
+import json
+import re
+import sys
+
+ROUTES = ("auto", "review", "human")
+POLICY_VERSION = "decision-v1"
+QUESTION_ID = "route"
+HINT_KEYS = ("demand_id", "agent_hint", "skill_hint", "phase_hint")
+QUESTIONS = {
+    QUESTION_ID: {
+        "type": "choice",
+        "instructions": "Escolha a rota do pedido do harness.",
+        "criteria": {
+            "auto": "Caso inequívoco, sem abstencao e com predicao unica.",
+            "review": "Caso ambiguo, com abstencao, baixa confianca ou fora da distribuicao.",
+            "human": "Caso que exige julgamento humano explicito.",
+        },
+    }
+}
+
+
+def safe_token(value, fallback="unknown"):
+    if not isinstance(value, str):
+        return fallback
+    text = value.strip()
+    if not text or re.search(r"[/\\\r\n\t]", text) or re.match(r"^[A-Za-z]:", text):
+        return fallback
+    return re.sub(r"[^A-Za-z0-9_.:-]", "_", text)[:80] or fallback
+
+
+def safe_reason(value):
+    if not isinstance(value, str):
+        return None
+    code = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")[:64]
+    return code if re.match(r"^[a-z][a-z0-9-]*$", code) else None
+
+
+def build_payload(raw):
+    if not isinstance(raw, dict):
+        raise ValueError("payload nao e objeto")
+    payload = {key: safe_token(raw.get(key)) for key in HINT_KEYS}
+    payload["policy_version"] = safe_token(raw.get("policy_version"), POLICY_VERSION)
+    codes = raw.get("reason_codes")
+    payload["reason_codes"] = []
+    if isinstance(codes, list):
+        for item in codes[:8]:
+            code = safe_reason(item)
+            if code and code not in payload["reason_codes"]:
+                payload["reason_codes"].append(code)
+    return payload
+
+
+def decide(payload):
+    import laya  # import tardio: sem SDK, o fallback cobre o erro
+
+    state = {key: payload[key] for key in HINT_KEYS}
+    answer = laya.Agent().predict(state, QUESTIONS)["answers"][QUESTION_ID]
+    if not isinstance(answer, dict):
+        raise ValueError("resposta do SDK sem formato")
+
+    route = answer.get("route")
+    if route not in ROUTES:
+        route = answer.get("choice")
+    if route not in ROUTES:
+        raise ValueError("rota do SDK invalida")
+    abstain, unbound = answer.get("abstain"), answer.get("unbound")
+    if not isinstance(abstain, bool) or not isinstance(unbound, bool):
+        raise ValueError("flags do SDK invalidas")
+    pset = answer.get("prediction_set", [])
+    if not isinstance(pset, list):
+        raise ValueError("prediction_set do SDK invalido")
+    prediction_set = []
+    for item in pset[:8]:
+        token = safe_token(item, "")
+        if token and token not in prediction_set:
+            prediction_set.append(token)
+
+    reasons = list(payload["reason_codes"])
+    route_reason = safe_reason(answer.get("route_reason"))
+    if route_reason and route_reason not in reasons:
+        reasons.append(route_reason)
+    return {
+        "route": route,
+        "abstain": abstain,
+        "unbound": unbound,
+        "prediction_set": prediction_set,
+        "reason_codes": reasons,
+        "agent": payload["agent_hint"],
+        "skill": payload["skill_hint"],
+        "phase": payload["phase_hint"],
+        "policy_version": payload["policy_version"],
+    }
+
+
+def fallback(code, payload=None):
+    source = payload or {}
+    return {
+        "route": "review",
+        "abstain": False,
+        "unbound": False,
+        "prediction_set": [],
+        "reason_codes": [code],
+        "agent": safe_token(source.get("agent_hint")),
+        "skill": safe_token(source.get("skill_hint")),
+        "phase": safe_token(source.get("phase_hint")),
+        "policy_version": safe_token(source.get("policy_version"), POLICY_VERSION),
+    }
+
+
+def main():
+    # shortcut: sem timeout interno; o chamador aplica decisionLayer.timeoutMs e mata o processo.
+    try:
+        payload = build_payload(json.loads(sys.stdin.read()))
+    except Exception:
+        decision = fallback("decision-input-invalid")
+    else:
+        try:
+            decision = decide(payload)
+        except Exception:
+            decision = fallback("decision-error", payload)
+    sys.stdout.write(json.dumps(decision, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
+if __name__ == "__main__":
+    main()

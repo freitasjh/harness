@@ -58,7 +58,7 @@ const HASHED_EXCEPTIONS = new Map([
   // orchestrator roteia adr-authoring sob harness-adr. A isenção cobre SÓ estes
   // bytes publicados nos três hosts; qualquer mutação volta a ser hit.
   [".agents/agents/architect/AGENT.md", "7630ffafc310b6e0c45e5e7038471b9f88ae1385efd96a1236bfa409c4ebf4d8"],
-  [".agents/agents/orchestrator/AGENT.md", "61fe457aaff05ca372370c6b73fcf40133a7150be145edae98222101c025b213"],
+  [".agents/agents/orchestrator/AGENT.md", "f1881602d3b9c7b5b27dfe41f553810b493d89f8909e60ea6f53ee9ca410f450"],
   [".agents/agents/engineer/AGENT.md", "6564d9304c6416ed6c42c3fc01fae02717f80873001b2cf5a61a05f7ada377ef"],
 ]);
 
