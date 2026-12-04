@@ -85,9 +85,10 @@ Fluxo: `harness issue create` → `JIRA_BOARD.md` atualizado → espelho remoto 
 ## 12. Dependências
 - `harness.config.json` — bloco `forge` (novo, opcional).
 - `JIRA_BOARD.md` e skill `jira-microtask-breaker` — SSoT local.
-- APIs: GitHub REST `issues` + Jira Cloud REST `issue/search`, `issue/{key}/transitions`.
+- MCPs (novo, owner 2026-12-04): **github-mcp-server** (`https://github.com/github/github-mcp-server`) + **Atlassian Remote MCP** (`https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/`) — OAuth/PAT centralizado; REST direto vira fallback de teste.
+- APIs (fallback): GitHub REST `issues` + Jira Cloud REST `issue/search`, `issue/{key}/transitions`.
 - `scripts/harness-sync.mjs` e `gate.js` — para `protectedPaths` e trailer.
-- `gh` CLI ou `octokit` (a decidir no RESEARCH) — sem rede no doctor.
+- `gh` CLI ou `octokit` — substituídos por MCPs acima; `doctor` checa `mcp.json` + env sem rede.
 
 **ADR-INDEX sugerido (3 ADRs, `unit: adr`, `prd_version: 2`):**
 | order | id | title | status | depends_on | dir | branch | merge | unit |

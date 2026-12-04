@@ -9,7 +9,7 @@ Como espelhar issues de forma uni GitHub→Jira e automatizar commit/push/PR sem
 
 | ID | Opção | Fonte (URL + data) | Prós | Contras | Veredito |
 |---|---|---|---|---|---|
-| A1 | GitHub REST `POST /repos/{owner}/{repo}/issues` + Jira Cloud REST `POST /rest/api/3/issue` via `octokit` | https://docs.github.com/en/rest/issues/issues#create-an-issue (2026-12-04) ; https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post (2026-12-04) | fixtures com nock, sem `gh` instalado | precisa dois clients | **escolhida** (base do ADR-01) |
+| A1 | **MCP primário**: github-mcp-server `create_issue` + Atlassian Remote MCP `createIssue` | https://docs.github.com/en/rest/issues/issues#create-an-issue (2026-12-04) ; https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-post (2026-12-04) | fixtures com nock, sem `gh` instalado | precisa dois clients | **escolhida** (base do ADR-01) |
 | A2 | `gh` CLI (`gh issue create`, `gh pr create`) | https://cli.github.com/manual/gh_issue_create (2026-12-04) | já no CI, menos código | difícil mockar, depende de binário | descartada — fica como fallback doc |
 | A3 | Jira Server REST | https://developer.atlassian.com/server/jira/platform/rest-apis/ (2026-12-04) | cobre on-prem | fora do escopo Cloud-only do PRD | descartada |
 | B1 | `harness commit/push` via `simple-git` | https://github.com/steveukx/git-js (2026-12-04) | valida trailer antes de push | extra dep | a decidir no ADR-02 |
