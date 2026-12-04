@@ -11,18 +11,20 @@
 
 ## Decisão
 
-Implementar `forge/issues` com:
+Implementar `forge/issues` **via MCP** (owner 2026-12-04):
 
-1. `forge.enabled` + `forge.github {owner,repo}` + `forge.jira {host,projectKey}` em `harness.config.json` (opcional, `enabled:false` default).
-2. Comando `harness issue create|list|link|transition` que: valida `enabled` e env (`GITHUB_TOKEN`, `JIRA_API_TOKEN`+`JIRA_EMAIL`), cria GH issue (`POST /repos/{owner}/{repo}/issues`) e espelho Jira (`POST /rest/api/3/issue`), grava `GH#` + `JIRA-xxx` + `externalId` no `JIRA_BOARD.md`.
-3. Transição `JIRA_BOARD.md` → Jira via `GET /rest/api/3/issue/{key}/transitions` + `POST`.
-4. Fixtures nock gravadas, sem rede no `doctor` (só forma/env).
+1. `forge.enabled` + `forge.github {owner,repo}` + `forge.jira {host,projectKey}` + `forge.mcp {github, jira}` em `harness.config.json` (opcional, `enabled:false` default).
+2. Comando `harness issue create|list|link|transition` que: valida `enabled` e **MCP disponível**, cria GH issue via **github-mcp-server** (`create_issue`) e espelho Jira via **Atlassian Remote MCP** (`createIssue`), grava `GH#` + `JIRA-xxx` + `externalId` no `JIRA_BOARD.md`. Fallback REST só para testes nock.
+3. Transição `JIRA_BOARD.md` → Jira via MCP `getTransitions` + `transitionIssue` (Atlassian Remote MCP).
+4. Fixtures nock + stubs MCP, sem rede no `doctor` (só forma/env + checa `mcp.json`).
 
 ## Alternativas descartadas
 
+- **REST direto como primário**: mantido como fallback de teste, mas primário virou MCP — REST exige PAT em env e não aproveita OAuth centralizado do Atlassian Remote MCP + GitHub MCP (docs 2026-12-04).
 - **Bidirecional já**: dobra complexidade e exige webhook Jira→GH fora do escopo uni do PRD §7; adiado para novo PRD.
 - **gh CLI como primário**: depende de binário no CI e dificulta fixtures; fica como fallback doc, não como motor.
 - **Jira Server**: fora do escopo Cloud-only (§7).
+- **MCPs separados sem abstração**: descartado — harness expõe adapter único `forge/mcp` (ver `scripts/forge-mcp.mjs`).
 
 ## Consequências
 
