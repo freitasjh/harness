@@ -731,6 +731,92 @@ describe("GATE-03 anchor A: frontend_evidence condicional (Q3=A)", () => {
   });
 });
 
+describe("GATE-03 anchor A: utilization evidence (I14, bug qa-sem-utilizacao)", () => {
+  const U_REASON = "utilization-evidence-missing";
+  const uReport = (overrides = {}) => ({
+    demand: "qa-sem-utilizacao",
+    commands: [{ cmd: TEST_COMMANDS.suiteFull, exitCode: 0 }],
+    counts: { unit: { passed: 1, failed: 0, skipped: 0 } },
+    selfReported: true,
+    ...overrides,
+  });
+  const okEval = () => ({ telas: "ok", negocio: "ok", logica: "ok", perf: "n/a" });
+  const uCtx = ({ report = uReport({ evaluation: okEval() }), e2eCfg, hash = "tree-u" } = {}) => ({
+    tool: "write",
+    args: { filePath: "workflow-state.json", content: JSON.stringify({ current_phase: "Completed" }) },
+    config: e2eCfg === undefined ? TEST_CONFIG : { ...TEST_CONFIG, e2e: e2eCfg },
+    report,
+    demand: "qa-sem-utilizacao",
+    publishedSeal: testSeal(),
+    contraproveExec: async () => ({ exitCode: 0, counts: { unit: { passed: 1, failed: 0, skipped: 0 } } }),
+    treeHash: hash,
+  });
+
+  it("(a) evaluation ok sem e2e => deny utilization-evidence-missing", async () => {
+    clearContraproveCache();
+    await deniesBothModes(gateCompletionAnchorA, { ...uCtx({ hash: "tree-u-a" }), logger: makeLogger() }, U_REASON);
+  });
+
+  it("(b) browserRequired true sem e2e => deny mesmo sem ok", async () => {
+    clearContraproveCache();
+    await deniesBothModes(
+      gateCompletionAnchorA,
+      {
+        ...uCtx({
+          report: uReport({ evaluation: { logica: "n/a-docs" } }),
+          e2eCfg: { baseUrl: "http://localhost:3000", steps: [], browserRequired: true, skipPolicy: "explicit" },
+          hash: "tree-u-b",
+        }),
+        logger: makeLogger(),
+      },
+      U_REASON,
+    );
+  });
+
+  it("(c) e2e.steps presente => allow", async () => {
+    clearContraproveCache();
+    await allowsBothModes(gateCompletionAnchorA, {
+      ...uCtx({ report: uReport({ evaluation: okEval(), e2e: { steps: ["open /login", "snapshot"], consoleErrors: 0, screenshots: ["login-1280.png"] } }), hash: "tree-u-c" }),
+      logger: makeLogger(),
+    });
+  });
+
+  it("(d) n/a justificado sem ok => allow; e2e malformado => deny", async () => {
+    clearContraproveCache();
+    await allowsBothModes(gateCompletionAnchorA, {
+      ...uCtx({
+        report: uReport({ evaluation: { logica: "n/a-docs-sem-ui" }, e2e: { status: "n/a", reason: "docs-only sem comportamento" } }),
+        hash: "tree-u-d1",
+      }),
+      logger: makeLogger(),
+    });
+    clearContraproveCache();
+    await deniesBothModes(
+      gateCompletionAnchorA,
+      {
+        ...uCtx({ report: uReport({ evaluation: { logica: "n/a-docs" }, e2e: {} }), hash: "tree-u-d2" }),
+        logger: makeLogger(),
+      },
+      U_REASON,
+    );
+  });
+
+  it("(e) mutation guard: reason + chamada vivem no caminho de anchor A", () => {
+    const source = readSource("gate.js");
+    assert.match(source, /export const DENY_UTILIZATION = "utilization-evidence-missing"/);
+    const anchorFn = source.indexOf("export async function gateCompletionAnchorA");
+    const end = source.indexOf("export function loadWorkflowState", anchorFn);
+    const helper = source.indexOf("export function requireUtilizationEvidence");
+    assert.ok(anchorFn >= 0 && end > anchorFn && helper > end, "helper + anchor A encontradas no código-fonte");
+    assert.match(source.slice(helper), /DENY_UTILIZATION/, "o helper deve lançar a reason nova");
+    assert.match(
+      source.slice(anchorFn, end),
+      /requireUtilizationEvidence\(report, config\)/,
+      "remover a chamada derruba os fixtures (a)/(b) — o guarde deve estar em anchor A",
+    );
+  });
+});
+
 describe("GATE-03 anchor B: next task requires the previous cycle closed", () => {
   const closed = {
     current_feature: "harness-v7-hardening",
